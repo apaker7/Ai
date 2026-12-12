@@ -1,0 +1,177 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVE HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMode(mode) {
+      return mode is string && mode in ['CHAT', 'CODE', 'TRANSLATE', 'IMAGE', 'FILE'];
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['EN', 'BM', 'MANGLISH', 'ZH', 'TA'];
+    }
+
+    function isValidMemoryCategory(category) {
+      return category is string && category in ['STUDY', 'CODING', 'LANGUAGE', 'PREFERENCE', 'GENERAL'];
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             isValidLanguage(data.preferredLanguage) &&
+             data.darkTheme is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatSession(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             isValidMode(data.mode) &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 240 &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 10000 &&
+             data.pinned is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data, userId, chatId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.chatId is string && data.chatId == chatId && data.chatId.size() <= 128 &&
+             data.role is string && data.role in ['user', 'model'] &&
+             data.text is string && data.text.size() <= 32000 &&
+             isValidMode(data.mode) &&
+             data.hasGeneratedImage is bool &&
+             (!('attachmentName' in data) || data.attachmentName == null || (data.attachmentName is string && data.attachmentName.size() <= 256)) &&
+             (!('attachmentMime' in data) || data.attachmentMime == null || (data.attachmentMime is string && data.attachmentMime.size() <= 128)) &&
+             (!('imagePrompt' in data) || data.imagePrompt == null || (data.imagePrompt is string && data.imagePrompt.size() <= 1000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidUserMemory(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.fact is string && data.fact.size() >= 2 && data.fact.size() <= 300 &&
+             isValidMemoryCategory(data.category) &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'preferredLanguage', 'darkTheme', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'preferredLanguage', 'darkTheme', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action: Update preferences or display name
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLanguage', 'darkTheme', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // User's chat conversations
+      match /chats/{chatId} {
+        allow get: if isOwner(userId) && isValidId(chatId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(chatId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'mode', 'lastMessagePreview', 'messageCount', 'pinned', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'mode', 'lastMessagePreview', 'messageCount', 'pinned', 'createdAt', 'updatedAt']) &&
+                         isValidChatSession(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(chatId) &&
+                         isValidChatSession(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Rename or pin conversation
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'pinned', 'updatedAt']) ||
+                           // Action: Update conversation activity after new message
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'mode', 'lastMessagePreview', 'messageCount', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(chatId);
+
+        // Messages inside a chat conversation
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(chatId) && isValidId(messageId);
+          allow list: if isOwner(userId) && isValidId(chatId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(chatId) &&
+                           isValidId(messageId) &&
+                           incoming().keys().hasAll(['userId', 'chatId', 'role', 'text', 'mode', 'hasGeneratedImage', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'chatId', 'role', 'text', 'mode', 'attachmentName', 'attachmentMime', 'hasGeneratedImage', 'imagePrompt', 'createdAt']) &&
+                           isValidChatMessage(incoming(), userId, chatId) &&
+                           existsAfter(/databases/$(database)/documents/users/$(userId)/chats/$(chatId));
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(chatId) && isValidId(messageId);
+        }
+      }
+
+      // User's persistent Nadi AI Memory Bank
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         incoming().keys().hasAll(['userId', 'fact', 'category', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'fact', 'category', 'active', 'createdAt', 'updatedAt']) &&
+                         isValidUserMemory(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(memoryId) &&
+                         isValidUserMemory(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Edit memory fact or category
+                           incoming().diff(existing()).affectedKeys().hasOnly(['fact', 'category', 'active', 'updatedAt']) ||
+                           // Action: Toggle active flag
+                           incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+    }
+  }
+}

@@ -1,0 +1,186 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user preferences for Nadi AI synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["EN", "BM", "MANGLISH", "ZH", "TA"],
+          "description": "Preferred primary response language."
+        },
+        "darkTheme": {
+          "type": "boolean",
+          "description": "Whether dark Nadi theme is enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when profile was last updated."
+        }
+      },
+      "required": ["userId", "displayName", "preferredLanguage", "darkTheme", "createdAt", "updatedAt"]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "A Nadi AI conversation thread owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short conversation title."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["CHAT", "CODE", "TRANSLATE", "IMAGE", "FILE"],
+          "description": "Primary Nadi AI mode for the chat."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "description": "Short preview snippet of the latest message."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Number of persisted messages in this chat."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether the conversation is pinned to the top of the sidebar."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when last updated."
+        }
+      },
+      "required": ["userId", "title", "mode", "lastMessagePreview", "messageCount", "pinned", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single user or model message within a ChatSession.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "chatId": {
+          "type": "string",
+          "description": "Parent ChatSession document ID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "model"],
+          "description": "Message author role."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message text or markdown content."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["CHAT", "CODE", "TRANSLATE", "IMAGE", "FILE"],
+          "description": "Mode active when this message was sent."
+        },
+        "attachmentName": {
+          "type": "string",
+          "description": "Optional filename of an attached file or photo."
+        },
+        "attachmentMime": {
+          "type": "string",
+          "description": "Optional MIME type of an attached file or photo."
+        },
+        "hasGeneratedImage": {
+          "type": "boolean",
+          "description": "True when this model message generated an AI image cached on device."
+        },
+        "imagePrompt": {
+          "type": "string",
+          "description": "Optional prompt used to synthesize the generated image."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when sent."
+        }
+      },
+      "required": ["userId", "chatId", "role", "text", "mode", "hasGeneratedImage", "createdAt"]
+    },
+    "UserMemory": {
+      "title": "UserMemory",
+      "description": "Persistent personal fact stored in the user's Nadi AI Memory Bank.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "fact": {
+          "type": "string",
+          "description": "Concise remembered fact about the user's study, coding, or preferences."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["STUDY", "CODING", "LANGUAGE", "PREFERENCE", "GENERAL"],
+          "description": "Memory category tag."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this memory is actively injected into Nadi AI prompts."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when updated."
+        }
+      },
+      "required": ["userId", "fact", "category", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and Nadi AI preferences."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatSession" },
+      "description": "User's saved AI chat sessions."
+    },
+    "/users/{userId}/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Ordered messages belonging to a chat session."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/UserMemory" },
+      "description": "Persistent user memories injected into Nadi AI conversations."
+    }
+  }
+}

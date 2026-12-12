@@ -1,0 +1,6 @@
+{
+  "name": "Nadi AI",
+  "description": "An AI assistant for students, coders, and Malaysians with memory, coding help, image generation, translation, and file analysis in a clean light green and white Nadi theme.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

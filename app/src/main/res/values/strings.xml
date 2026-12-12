@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">Nadi AI</string>
+    <string name="brand_subtitle">OmniAI for Students, Coders &amp; Malaysia</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="sign_in_tagline">Chat with memory, debug code, translate BM/EN, generate visuals, and analyze notes — synced across your devices.</string>
+    <string name="new_chat">New Chat</string>
+    <string name="memory_bank">Memory Bank</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="search_chats_placeholder">Search conversations…</string>
+    <string name="composer_placeholder_chat">Ask Nadi AI anything (BM, EN, or Manglish)…</string>
+    <string name="composer_placeholder_code">Paste code, error trace, or algorithm question…</string>
+    <string name="composer_placeholder_translate">Enter text to translate accurately…</string>
+    <string name="composer_placeholder_image">Describe the image you want Nadi AI to create…</string>
+    <string name="composer_placeholder_file">Attach a PDF, code file, or photo and ask…</string>
+    <string name="attach_file">Attach file</string>
+    <string name="attach_image">Attach photo</string>
+    <string name="send_message">Send message</string>
+    <string name="stop_generating">Stop generating</string>
+    <string name="copy_code">Copy</string>
+    <string name="copied_feedback">Copied!</string>
+    <string name="save_to_memory">Save to Memory</string>
+    <string name="auto_extract_memory">Extract Memories</string>
+    <string name="add_memory">Add Memory</string>
+    <string name="open_menu">Open navigation menu</string>
+    <string name="close_menu">Close navigation menu</string>
+    <string name="delete_chat">Delete chat</string>
+    <string name="rename_chat">Rename chat</string>
+    <string name="mode_chat">Chat</string>
+    <string name="mode_code">Code</string>
+    <string name="mode_translate">Translate</string>
+    <string name="mode_image">Imagine</string>
+    <string name="mode_file">Analyze</string>
+    <string name="generating_image_status">Synthesizing your image with Nadi AI (may take 30–60s)…</string>
+    <string name="save_image">Save Image</string>
+    <string name="empty_chats_hint">Start a conversation — your chats &amp; memories sync securely.</string>
+    <string name="empty_memories_hint">No saved memories yet. Add facts like your course, coding stack, or preferred language so Nadi AI tailors every reply.</string>
+</resources>
